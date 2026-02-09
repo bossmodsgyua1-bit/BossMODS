@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOSS CRACKING TOOL</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Poppins:wght@400;500&display=swap');
+
+body {
+  background: #0b0616;
+  color: #eaeaff;
+  font-family: Poppins, sans-serif;
+  padding: 60px 16px;
+  text-align: center;
+}
+
+/* Header */
+h1 {
+  font-size: 26px;
+  letter-spacing: 1.5px;
+  margin-bottom: 6px;
+}
+
+.subtitle {
+  font-size: 13px;
+  opacity: 0.7;
+  margin-bottom: 36px;
+}
+
+/* Panel */
+.panel {
+  max-width: 1000px;
+  margin: auto;
+  background: #120a24;
+  padding: 36px 22px;
+  border-radius: 16px;
+  border: 1px solid #2a1f44;
+}
+
+/* Inputs */
+input, select {
+  width: 100%;
+  padding: 14px;
+  margin: 14px 0;
+  border-radius: 10px;
+  background: #0b0616;
+  border: 1px solid #2a1f44;
+  color: #fff;
+  font-size: 14px;
+  outline: none;
+}
+
+/* Buttons */
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 18px;
+  border-radius: 10px;
+  background: #6c4cff;
+  border: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #333;
+  cursor: not-allowed;
+}
+
+/* JSON Editor */
+textarea {
+  width: 100%;
+  min-height: 520px;
+  margin-top: 26px;
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid #2a1f44;
+  background: #0a0714;
+  color: #d6faff;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13.5px;
+  line-height: 1.75;
+  white-space: pre;
+  tab-size: 2;
+  outline: none;
+  resize: vertical;
+}
+
+/* Notices */
+.notice {
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+.success { color: #4dffb3; }
+.error { color: #ff6b6b; }
+.warn { color: #ffd166; }
+
+/* Footer */
+.footer {
+  margin-top: 36px;
+  font-size: 12px;
+  opacity: 0.5;
+}
+</style>
+</head>
+
+<body>
+
+<h1>BOSS CRACKING TOOL</h1>
+<div class="subtitle">Firebase Read / Write Controller</div>
+
+<div class="panel">
+
+  <input id="url" placeholder="Firebase Realtime Database URL">
+  <input id="key" placeholder="Node / Key Name">
+
+  <select id="mode" onchange="changeMode()">
+    <option value="read">READ MODE (Safe)</option>
+    <option value="write">WRITE MODE (Danger)</option>
+  </select>
+
+  <button onclick="fetchData()">Fetch Data</button>
+  <button id="saveBtn" onclick="confirmSave()" disabled>Save Changes</button>
+
+  <textarea id="editor" readonly placeholder="JSON data will appear here..."></textarea>
+
+  <div id="notice" class="notice"></div>
+</div>
+
+<div class="footer">
+  Use responsibly • Live Firebase overwrite enabled
+</div>
+
+<script>
+let currentPath = "";
+
+function showNotice(msg, type) {
+  const n = document.getElementById("notice");
+  n.className = "notice " + type;
+  n.textContent = msg;
+}
+
+function changeMode() {
+  const mode = document.getElementById("mode").value;
+  const editor = document.getElementById("editor");
+  const saveBtn = document.getElementById("saveBtn");
+
+  if (mode === "write") {
+    editor.removeAttribute("readonly");
+    saveBtn.disabled = false;
+    showNotice("Write mode enabled. Be careful.", "warn");
+  } else {
+    editor.setAttribute("readonly", true);
+    saveBtn.disabled = true;
+    showNotice("Read-only mode active.", "success");
+  }
+}
+
+async function fetchData() {
+  const url = document.getElementById("url").value.trim();
+  const key = document.getElementById("key").value.trim();
+
+  if (!url || !key) {
+    showNotice("URL and Key required", "error");
+    return;
+  }
+
+  currentPath = `${url}/${key}.json`;
+
+  try {
+    const res = await fetch(currentPath);
+    const data = await res.json();
+    document.getElementById("editor").value =
+      JSON.stringify(data, null, 2);
+    showNotice("Data fetched successfully", "success");
+  } catch {
+    showNotice("Failed to fetch data", "error");
+  }
+}
+
+function confirmSave() {
+  if (confirm("This will overwrite LIVE Firebase data.\nPress OK to continue.")) {
+    saveData();
+  }
+}
+
+async function saveData() {
+  try {
+    const parsed = JSON.parse(document.getElementById("editor").value);
+
+    const res = await fetch(currentPath, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed)
+    });
+
+    if (!res.ok) throw new Error();
+    showNotice("Data saved successfully", "success");
+  } catch {
+    showNotice("Invalid JSON or permission denied", "error");
+  }
+}
+</script>
+
+</body>
+</html>
